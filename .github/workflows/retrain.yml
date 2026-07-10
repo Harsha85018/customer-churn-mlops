@@ -1,0 +1,36 @@
+name: Retrain Model
+
+# Runs on a weekly schedule, and can also be triggered manually from the
+# GitHub Actions tab via the "Run workflow" button.
+on:
+  schedule:
+    - cron: "0 3 * * 1"   # 03:00 UTC every Monday
+  workflow_dispatch:
+
+jobs:
+  retrain:
+    name: Retrain and version model
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Retrain model
+        run: python src/train.py --n-trials 20
+
+      - name: Upload retrained model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: churn-model-${{ github.run_number }}
+          path: models/churn_model.joblib
+          retention-days: 90
